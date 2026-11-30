@@ -307,8 +307,20 @@ pecas_usadas = st.sidebar.text_area("PEÇAS USADAS")
 pecas_necessarias = st.sidebar.text_area("PEÇAS NECESSÁRIAS")
 funcionando = st.sidebar.selectbox("EQUIPAMENTO FUNCIONANDO?", ["SIM", "NÃO", "PARCIALMENTE"])
 tecnico_responsavel = st.sidebar.selectbox("TÉCNICO RESPONSÁVEL", ["", "ALEXANDRE", "CAROLINA", "IGOR", "MOISÉS", "WALLACE"])
-fotos = st.sidebar.file_uploader("FOTOS DO ATENDIMENTO (GALERIA)", accept_multiple_files=True, type=["png", "jpg", "jpeg", "webp"])
 
+# Campo de upload das fotos (sem filtro de tipo para não bloquear a câmera do celular)
+fotos = st.sidebar.file_uploader(
+    "FOTOS DO ATENDIMENTO",
+    accept_multiple_files=True
+)
+
+# Mantém as fotos seguras na memória caso o navegador do celular recarregue ao usar a câmera
+if "fotos_em_memoria" not in st.session_state:
+    st.session_state.fotos_em_memoria = []
+
+if fotos:
+    st.session_state.fotos_em_memoria = fotos
+    st.sidebar.caption(f"📎 {len(fotos)} foto(s) pronta(s) para salvar")
 
 # --- BOTÃO PARA SALVAR ATENDIMENTO ---
 if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_width=True):
@@ -321,9 +333,10 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
 
         nomes_fotos = []
         houve_erro_foto = False
+        fotos_para_salvar = st.session_state.fotos_em_memoria
 
-        if fotos:
-            for idx, foto in enumerate(fotos, start=1):
+        if fotos_para_salvar:
+            for idx, foto in enumerate(fotos_para_salvar, start=1):
                 try:
                     nome_arquivo = f"OS_{int(numero)}_foto{idx}.jpg"
                     caminho_foto = pasta_fotos / nome_arquivo
@@ -362,11 +375,18 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
             "FOTOS": ", ".join(nomes_fotos)
         }])
 
-        # 3. Adiciona ao CSV
-        resumo_de_atendimento = pd.concat([resumo_de_atendimento, nova_os], ignore_index=True)
+        # 3. Re-lê o CSV atual antes de salvar para nunca perder registros anteriores
+        if caminho.exists():
+            df_atual = pd.read_csv(caminho, sep=";", encoding="utf-8-sig", dtype=str).fillna("")
+        else:
+            df_atual = pd.DataFrame(columns=colunas)
+
+        resumo_de_atendimento = pd.concat([df_atual, nova_os], ignore_index=True)
         resumo_de_atendimento.to_csv(caminho, index=False, sep=";", encoding="utf-8-sig")
 
+        # 4. Limpa a memória das fotos e recarrega a tela se não houve erro
         if not houve_erro_foto:
+            st.session_state.fotos_em_memoria = []
             st.sidebar.success(f"✅ O.S. salva com {len(nomes_fotos)} foto(s)!")
             st.rerun()
 
