@@ -4,7 +4,13 @@ import plotly.express as px
 from pathlib import Path
 from fpdf import FPDF
 from PIL import Image, ImageOps
-from pillow_heif import register_heif_opener
+
+try:
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+except ImportError:
+    pass  # Continua funcionando normalmente com JPG, PNG e WEBP pelo Pillow padrão
+
 
 st.set_page_config(page_title="FORTH REFRIGERAÇÃO", layout="wide")
 
@@ -301,7 +307,7 @@ pecas_usadas = st.sidebar.text_area("PEÇAS USADAS")
 pecas_necessarias = st.sidebar.text_area("PEÇAS NECESSÁRIAS")
 funcionando = st.sidebar.selectbox("EQUIPAMENTO FUNCIONANDO?", ["SIM", "NÃO", "PARCIALMENTE"])
 tecnico_responsavel = st.sidebar.selectbox("TÉCNICO RESPONSÁVEL", ["", "ALEXANDRE", "CAROLINA", "IGOR", "MOISÉS", "WALLACE"])
-fotos = st.sidebar.file_uploader("FOTOS DO ATENDIMENTO", accept_multiple_files=True)
+fotos = st.sidebar.file_uploader("FOTOS DO ATENDIMENTO", accept_multiple_files=True, type=["png", "jpg", "jpeg", "webp"])
 
 # --- BOTÃO PARA SALVAR ATENDIMENTO ---
 if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_width=True):
