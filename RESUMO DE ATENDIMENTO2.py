@@ -3,6 +3,8 @@ import pandas as pd
 import plotly.express as px
 from pathlib import Path
 from fpdf import FPDF
+from PIL import Image, ImageOps
+from pillow_heif import register_heif_opener
 
 st.set_page_config(page_title="FORTH REFRIGERAÇÃO", layout="wide")
 
@@ -299,7 +301,7 @@ pecas_usadas = st.sidebar.text_area("PEÇAS USADAS")
 pecas_necessarias = st.sidebar.text_area("PEÇAS NECESSÁRIAS")
 funcionando = st.sidebar.selectbox("EQUIPAMENTO FUNCIONANDO?", ["SIM", "NÃO", "PARCIALMENTE"])
 tecnico_responsavel = st.sidebar.selectbox("TÉCNICO RESPONSÁVEL", ["", "ALEXANDRE", "CAROLINA", "IGOR", "MOISÉS", "WALLACE"])
-fotos = st.sidebar.file_uploader("FOTOS DO ATENDIMENTO", accept_multiple_files=True, type=["png", "jpg", "jpeg"])
+fotos = st.sidebar.file_uploader("FOTOS DO ATENDIMENTO", accept_multiple_files=True)
 
 # --- BOTÃO PARA SALVAR ATENDIMENTO ---
 if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_width=True):
@@ -310,16 +312,24 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
         pasta_fotos = Path(__file__).parent / "fotos_os"
         pasta_fotos.mkdir(exist_ok=True)
 
-        ############################## ALTERAÇÃO ########################
+        
         nomes_fotos = []
         if fotos:
             for idx, foto in enumerate(fotos, start=1):
-                extensao = Path(foto.name).suffix.lower()  # pega .jpg ou .png
-                nome_arquivo = f"OS_{numero}_foto{idx}{extensao}"
-                caminho_foto = pasta_fotos / nome_arquivo
-                with open(caminho_foto, "wb") as f:
-                    f.write(foto.getbuffer())
-                nomes_fotos.append(nome_arquivo)
+                try:
+                    nome_arquivo = f"OS_{int(numero)}_foto{idx}.jpg"
+                    caminho_foto = pasta_fotos / nome_arquivo
+
+                    img = Image.open(foto)
+                    img = ImageOps.exif_transpose(img)  # Corrige foto deitada/girada
+                    if img.mode != "RGB":
+                        img = img.convert("RGB")
+
+                    img.thumbnail((1200, 1200))  # Deixa leve (~200KB) para o PDF
+                    img.save(caminho_foto, format="JPEG", quality=85)
+                    nomes_fotos.append(nome_arquivo)
+                except Exception as erro:
+                    st.sidebar.warning(f"Não foi possível processar a foto {foto.name}: {erro}")
 
 
 
