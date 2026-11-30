@@ -308,19 +308,15 @@ pecas_necessarias = st.sidebar.text_area("PEÇAS NECESSÁRIAS")
 funcionando = st.sidebar.selectbox("EQUIPAMENTO FUNCIONANDO?", ["SIM", "NÃO", "PARCIALMENTE"])
 tecnico_responsavel = st.sidebar.selectbox("TÉCNICO RESPONSÁVEL", ["", "ALEXANDRE", "CAROLINA", "IGOR", "MOISÉS", "WALLACE"])
 
-# Campo de upload das fotos (sem filtro de tipo para não bloquear a câmera do celular)
+# Opção 1: Anexar várias fotos que já estão na galeria
 fotos = st.sidebar.file_uploader(
-    "FOTOS DO ATENDIMENTO",
-    accept_multiple_files=True
+    "📁 FOTOS DO ATENDIMENTO (GALERIA)", 
+    accept_multiple_files=True, 
+    type=["png", "jpg", "jpeg", "webp"]
 )
 
-# Mantém as fotos seguras na memória caso o navegador do celular recarregue ao usar a câmera
-if "fotos_em_memoria" not in st.session_state:
-    st.session_state.fotos_em_memoria = []
-
-if fotos:
-    st.session_state.fotos_em_memoria = fotos
-    st.sidebar.caption(f"📎 {len(fotos)} foto(s) pronta(s) para salvar")
+# Opção 2: Tirar foto na hora sem travar o navegador do celular
+foto_camera = st.sidebar.camera_input("📸 TIRAR FOTO NA HORA (CELULAR)")
 
 # --- BOTÃO PARA SALVAR ATENDIMENTO ---
 if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_width=True):
@@ -331,30 +327,33 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
         pasta_fotos = Path(__file__).parent / "fotos_os"
         pasta_fotos.mkdir(exist_ok=True)
 
+        # Junta TODAS as fotos da galeria + a foto tirada na hora (se houver)
+        lista_arquivos = list(fotos) if fotos else []
+        if foto_camera is not None:
+            lista_arquivos.append(foto_camera)
+
         nomes_fotos = []
         houve_erro_foto = False
-        fotos_para_salvar = st.session_state.fotos_em_memoria
 
-        if fotos_para_salvar:
-            for idx, foto in enumerate(fotos_para_salvar, start=1):
-                try:
-                    nome_arquivo = f"OS_{int(numero)}_foto{idx}.jpg"
-                    caminho_foto = pasta_fotos / nome_arquivo
+        for idx, foto in enumerate(lista_arquivos, start=1):
+            try:
+                nome_arquivo = f"OS_{int(numero)}_foto{idx}.jpg"
+                caminho_foto = pasta_fotos / nome_arquivo
 
-                    foto.seek(0)
-                    img = Image.open(foto)
-                    img = ImageOps.exif_transpose(img)
+                foto.seek(0)
+                img = Image.open(foto)
+                img = ImageOps.exif_transpose(img)
 
-                    if img.mode != "RGB":
-                        img = img.convert("RGB")
+                if img.mode != "RGB":
+                    img = img.convert("RGB")
 
-                    img.thumbnail((1200, 1200))
-                    img.save(caminho_foto, format="JPEG", quality=85)
-                    nomes_fotos.append(nome_arquivo)
+                img.thumbnail((1200, 1200))
+                img.save(caminho_foto, format="JPEG", quality=85)
+                nomes_fotos.append(nome_arquivo)
 
-                except Exception as erro:
-                    houve_erro_foto = True
-                    st.sidebar.error(f"Erro na foto {idx} ({foto.name}): {erro}")
+            except Exception as erro:
+                houve_erro_foto = True
+                st.sidebar.error(f"Erro na foto {idx}: {erro}")
 
         # 2. Monta a nova linha de dados
         nova_os = pd.DataFrame([{
@@ -384,11 +383,11 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
         resumo_de_atendimento = pd.concat([df_atual, nova_os], ignore_index=True)
         resumo_de_atendimento.to_csv(caminho, index=False, sep=";", encoding="utf-8-sig")
 
-        # 4. Limpa a memória das fotos e recarrega a tela se não houve erro
+        # 4. Confirma e recarrega a tela se não houve erro
         if not houve_erro_foto:
-            st.session_state.fotos_em_memoria = []
             st.sidebar.success(f"✅ O.S. salva com {len(nomes_fotos)} foto(s)!")
             st.rerun()
+
 
 # --- TELA PRINCIPAL (DASHBOARD E TABELA) ---
 st.title("📋 Painel de Atendimentos - Forth Refrigeração")
