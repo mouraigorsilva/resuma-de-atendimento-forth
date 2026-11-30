@@ -319,12 +319,7 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
         pasta_fotos = Path(__file__).parent / "fotos_os"
         pasta_fotos.mkdir(exist_ok=True)
 
-        # Junta as fotos da galeria com a foto da câmera (se houver)
-        lista_arquivos = list(fotos) if fotos else []
-        if foto_camera is not None:
-            lista_arquivos.append(foto_camera)
-
-               nomes_fotos = []
+        nomes_fotos = []
         houve_erro_foto = False
 
         if fotos:
@@ -347,7 +342,6 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
                 except Exception as erro:
                     houve_erro_foto = True
                     st.sidebar.error(f"Erro na foto {idx} ({foto.name}): {erro}")
-
 
         # 2. Monta a nova linha de dados
         nova_os = pd.DataFrame([{
@@ -372,7 +366,6 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
         resumo_de_atendimento = pd.concat([resumo_de_atendimento, nova_os], ignore_index=True)
         resumo_de_atendimento.to_csv(caminho, index=False, sep=";", encoding="utf-8-sig")
 
-        # Só reinicia a tela se não deu erro na foto (para você conseguir ler o erro se acontecer)
         if not houve_erro_foto:
             st.sidebar.success(f"✅ O.S. salva com {len(nomes_fotos)} foto(s)!")
             st.rerun()
