@@ -308,7 +308,6 @@ pecas_necessarias = st.sidebar.text_area("PEÇAS NECESSÁRIAS")
 funcionando = st.sidebar.selectbox("EQUIPAMENTO FUNCIONANDO?", ["SIM", "NÃO", "PARCIALMENTE"])
 tecnico_responsavel = st.sidebar.selectbox("TÉCNICO RESPONSÁVEL", ["", "ALEXANDRE", "CAROLINA", "IGOR", "MOISÉS", "WALLACE"])
 fotos = st.sidebar.file_uploader("FOTOS DO ATENDIMENTO (GALERIA)", accept_multiple_files=True, type=["png", "jpg", "jpeg", "webp"])
-foto_camera = st.sidebar.camera_input("📸 TIRAR FOTO NA HORA (CELULAR)")
 
 
 # --- BOTÃO PARA SALVAR ATENDIMENTO ---
@@ -325,29 +324,30 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
         if foto_camera is not None:
             lista_arquivos.append(foto_camera)
 
-        nomes_fotos = []
+               nomes_fotos = []
         houve_erro_foto = False
 
-        for idx, foto in enumerate(lista_arquivos, start=1):
-            try:
-                nome_arquivo = f"OS_{int(numero)}_foto{idx}.jpg"
-                caminho_foto = pasta_fotos / nome_arquivo
+        if fotos:
+            for idx, foto in enumerate(fotos, start=1):
+                try:
+                    nome_arquivo = f"OS_{int(numero)}_foto{idx}.jpg"
+                    caminho_foto = pasta_fotos / nome_arquivo
 
-                # Volta o ponteiro para o início da memória (essencial no celular!)
-                foto.seek(0)
-                img = Image.open(foto)
-                img = ImageOps.exif_transpose(img)  # Corrige foto deitada/girada
+                    foto.seek(0)
+                    img = Image.open(foto)
+                    img = ImageOps.exif_transpose(img)
 
-                if img.mode != "RGB":
-                    img = img.convert("RGB")
+                    if img.mode != "RGB":
+                        img = img.convert("RGB")
 
-                img.thumbnail((1200, 1200))  # Deixa leve (~200KB) para o PDF
-                img.save(caminho_foto, format="JPEG", quality=85)
-                nomes_fotos.append(nome_arquivo)
+                    img.thumbnail((1200, 1200))
+                    img.save(caminho_foto, format="JPEG", quality=85)
+                    nomes_fotos.append(nome_arquivo)
 
-            except Exception as erro:
-                houve_erro_foto = True
-                st.sidebar.error(f"Erro na foto {idx} ({foto.name}): {erro}")
+                except Exception as erro:
+                    houve_erro_foto = True
+                    st.sidebar.error(f"Erro na foto {idx} ({foto.name}): {erro}")
+
 
         # 2. Monta a nova linha de dados
         nova_os = pd.DataFrame([{
