@@ -307,7 +307,9 @@ pecas_usadas = st.sidebar.text_area("PEÇAS USADAS")
 pecas_necessarias = st.sidebar.text_area("PEÇAS NECESSÁRIAS")
 funcionando = st.sidebar.selectbox("EQUIPAMENTO FUNCIONANDO?", ["SIM", "NÃO", "PARCIALMENTE"])
 tecnico_responsavel = st.sidebar.selectbox("TÉCNICO RESPONSÁVEL", ["", "ALEXANDRE", "CAROLINA", "IGOR", "MOISÉS", "WALLACE"])
-fotos = st.sidebar.file_uploader("FOTOS DO ATENDIMENTO", accept_multiple_files=True, type=["png", "jpg", "jpeg", "webp"])
+fotos = st.sidebar.file_uploader("FOTOS DO ATENDIMENTO (GALERIA)", accept_multiple_files=True, type=["png", "jpg", "jpeg", "webp"])
+foto_camera = st.sidebar.camera_input("📸 TIRAR FOTO NA HORA (CELULAR)")
+
 
 # --- BOTÃO PARA SALVAR ATENDIMENTO ---
 if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_width=True):
