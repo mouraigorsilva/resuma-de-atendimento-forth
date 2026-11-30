@@ -318,30 +318,38 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
         pasta_fotos = Path(__file__).parent / "fotos_os"
         pasta_fotos.mkdir(exist_ok=True)
 
-        
+        # Junta as fotos da galeria com a foto da câmera (se houver)
+        lista_arquivos = list(fotos) if fotos else []
+        if foto_camera is not None:
+            lista_arquivos.append(foto_camera)
+
         nomes_fotos = []
-        if fotos:
-            for idx, foto in enumerate(fotos, start=1):
-                try:
-                    nome_arquivo = f"OS_{int(numero)}_foto{idx}.jpg"
-                    caminho_foto = pasta_fotos / nome_arquivo
+        houve_erro_foto = False
 
-                    img = Image.open(foto)
-                    img = ImageOps.exif_transpose(img)  # Corrige foto deitada/girada
-                    if img.mode != "RGB":
-                        img = img.convert("RGB")
+        for idx, foto in enumerate(lista_arquivos, start=1):
+            try:
+                nome_arquivo = f"OS_{int(numero)}_foto{idx}.jpg"
+                caminho_foto = pasta_fotos / nome_arquivo
 
-                    img.thumbnail((1200, 1200))  # Deixa leve (~200KB) para o PDF
-                    img.save(caminho_foto, format="JPEG", quality=85)
-                    nomes_fotos.append(nome_arquivo)
-                except Exception as erro:
-                    st.sidebar.warning(f"Não foi possível processar a foto {foto.name}: {erro}")
+                # Volta o ponteiro para o início da memória (essencial no celular!)
+                foto.seek(0)
+                img = Image.open(foto)
+                img = ImageOps.exif_transpose(img)  # Corrige foto deitada/girada
 
+                if img.mode != "RGB":
+                    img = img.convert("RGB")
 
+                img.thumbnail((1200, 1200))  # Deixa leve (~200KB) para o PDF
+                img.save(caminho_foto, format="JPEG", quality=85)
+                nomes_fotos.append(nome_arquivo)
+
+            except Exception as erro:
+                houve_erro_foto = True
+                st.sidebar.error(f"Erro na foto {idx} ({foto.name}): {erro}")
 
         # 2. Monta a nova linha de dados
         nova_os = pd.DataFrame([{
-            "O.S. NUMERO": numero,
+            "O.S. NUMERO": str(int(numero)),
             "CLIENTE": cliente,
             "CONTATO": contato,
             "DATA DE ABERTURA": data_abertura.strftime("%d/%m/%Y"),
@@ -358,11 +366,14 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
             "FOTOS": ", ".join(nomes_fotos)
         }])
 
-        # 3. Adiciona ao CSV e recarrega a tela
+        # 3. Adiciona ao CSV
         resumo_de_atendimento = pd.concat([resumo_de_atendimento, nova_os], ignore_index=True)
         resumo_de_atendimento.to_csv(caminho, index=False, sep=";", encoding="utf-8-sig")
-        st.sidebar.success("✅ Atendimento salvo com sucesso!")
-        st.rerun()
+
+        # Só reinicia a tela se não deu erro na foto (para você conseguir ler o erro se acontecer)
+        if not houve_erro_foto:
+            st.sidebar.success(f"✅ O.S. salva com {len(nomes_fotos)} foto(s)!")
+            st.rerun()
 
 # --- TELA PRINCIPAL (DASHBOARD E TABELA) ---
 st.title("📋 Painel de Atendimentos - Forth Refrigeração")
