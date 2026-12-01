@@ -20,7 +20,7 @@ def gerar_pdf_os(dados_os, pasta_fotos):
     pdf.set_auto_page_break(auto=False)  # Trava em 1 única página sem quebra automática
 
     # --- CABEÇALHO COM LOGO ---
-    caminho_logo = Path(__file__).parent / "logo.png"  # Se for JPG, mude para "logo.jpg"
+    caminho_logo = Path(__file__).parent / "logo.jpeg"
     if caminho_logo.exists():
         pdf.image(str(caminho_logo), x=10, y=8, w=28)
 
