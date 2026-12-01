@@ -22,7 +22,7 @@ def gerar_pdf_os(dados_os, pasta_fotos):
     # --- CABEÇALHO COM LOGO ---
     caminho_logo = Path(__file__).parent / "logo.jpeg"
     if caminho_logo.exists():
-        pdf.image(str(caminho_logo), x=10, y=8, w=28)
+        pdf.image(str(caminho_logo), x=10, y=8, w=56)
 
     pdf.set_font("Helvetica", "B", 15)
     pdf.cell(0, 8, "FORTH REFRIGERAÇÃO", ln=True, align="C")
