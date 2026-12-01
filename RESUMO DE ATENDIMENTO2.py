@@ -19,16 +19,21 @@ def gerar_pdf_os(dados_os, pasta_fotos):
     pdf.add_page()
     pdf.set_auto_page_break(auto=False)  # Trava em 1 única página sem quebra automática
 
-    # Cabeçalho compacto
+    # --- CABEÇALHO COM LOGO ---
+    caminho_logo = Path(__file__).parent / "logo.png"  # Se for JPG, mude para "logo.jpg"
+    if caminho_logo.exists():
+        pdf.image(str(caminho_logo), x=10, y=8, w=28)
+
     pdf.set_font("Helvetica", "B", 15)
     pdf.cell(0, 8, "FORTH REFRIGERAÇÃO", ln=True, align="C")
     pdf.set_font("Helvetica", "", 10)
     pdf.cell(0, 6, f"ORDEM DE SERVIÇO Nº {dados_os['O.S. NUMERO']}", ln=True, align="C")
-    pdf.ln(3)
+    pdf.ln(5)
 
     # Linha divisória
     pdf.line(10, pdf.get_y(), 200, pdf.get_y())
     pdf.ln(3)
+    # --- FIM DO CABEÇALHO ---
 
     # Campos de texto simples
     campos_curtos = [
