@@ -383,70 +383,97 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
         resumo_de_atendimento = pd.concat([df_atual, nova_os], ignore_index=True)
         resumo_de_atendimento.to_csv(caminho, index=False, sep=";", encoding="utf-8-sig")
 
-        # 4. Confirma e recarrega a tela se não houve erro
+       # 4. Confirma, salva a última O.S. na sessão e recarrega a tela se não houve erro
         if not houve_erro_foto:
+            st.session_state["ultima_os_salva"] = nova_os.iloc[0].to_dict()
             st.sidebar.success(f"✅ O.S. salva com {len(nomes_fotos)} foto(s)!")
             st.rerun()
 
 
-# --- TELA PRINCIPAL (DASHBOARD E TABELA) ---
-st.title("📋 Painel de Atendimentos - Forth Refrigeração")
+# --- TELA PRINCIPAL ---
+st.title("📋 Atendimento Técnico - Forth Refrigeração")
 
-if resumo_de_atendimento.empty:
-    st.info("Nenhum atendimento registrado ainda. Use a barra lateral para cadastrar a primeira O.S.")
-else:
-    # Métricas rápidas no topo
-    col1, col2, col3 = st.columns(3)
-    col1.metric("Total de O.S.", len(resumo_de_atendimento))
-    col2.metric("Funcionando (SIM)", (resumo_de_atendimento["EQUIPAMENTO FUNCIONANDO?"] == "SIM").sum())
-    col3.metric("Pendentes (NÃO / PARCIAL)", (resumo_de_atendimento["EQUIPAMENTO FUNCIONANDO?"] != "SIM").sum())
+# 1. VISÃO DOS TÉCNICOS (Apenas o download da O.S. recém-salva)
+if "ultima_os_salva" in st.session_state:
+    dados_recentes = st.session_state["ultima_os_salva"]
+    pasta_fotos = Path(__file__).parent / "fotos_os"
 
-    st.divider()
+    st.success(f"✅ Ordem de Serviço Nº {dados_recentes['O.S. NUMERO']} ({dados_recentes['CLIENTE']}) salva com sucesso!")
+    pdf_bytes = gerar_pdf_os(dados_recentes, pasta_fotos)
 
-    # Gráfico simples usando o Plotly que você importou
-        # Gráfico de barras por cliente
-    df_cliente = resumo_de_atendimento[resumo_de_atendimento["CLIENTE"] != ""]["CLIENTE"].value_counts().reset_index()
-    df_cliente.columns = ["CLIENTE", "QUANTIDADE"]
-
-    fig_cliente = px.bar(
-        df_cliente,
-        x="CLIENTE",
-        y="QUANTIDADE",
-        title="Chamados por Cliente",
-        text_auto=True,
-        color="CLIENTE"
+    st.download_button(
+        label="⬇️ Baixar PDF desta Ordem de Serviço",
+        data=pdf_bytes,
+        file_name=f"OS_{dados_recentes['O.S. NUMERO']}_{dados_recentes['CLIENTE']}.pdf",
+        mime="application/pdf",
+        type="primary"
     )
-    st.plotly_chart(fig_cliente, use_container_width=True)
+else:
+    st.info("👈 Preencha os dados do atendimento na aba lateral para gerar a Ordem de Serviço.")
 
-    # Tabela com os registros
-    st.subheader("Histórico de Ordens de Serviço")
-    st.dataframe(resumo_de_atendimento, use_container_width=True)
-    st.divider()
-    st.subheader("📄 Gerar PDF da Ordem de Serviço")
+st.divider()
 
+# 2. VISÃO DO ESCRITÓRIO (Protegida por senha)
+with st.expander("🔒 Painel Gerencial - Acesso Restrito (Escritório)"):
+    senha_digitada = st.text_input("Digite a senha de administrador:", type="password")
 
-    # Cria uma lista legível para selecionar a O.S.
-    opcoes_os = [
-        f"O.S. {row['O.S. NUMERO']} - {row['CLIENTE']} ({row['DATA DE ATENDIMENTO']})"
-        for _, row in resumo_de_atendimento.iterrows()
-    ]
+    # Troque "forth2026" pela senha que você desejar
+    if senha_digitada == "forth2026":
+        if resumo_de_atendimento.empty:
+            st.info("Nenhum atendimento registrado ainda.")
+        else:
+            # Métricas rápidas no topo
+            col1, col2, col3 = st.columns(3)
+            col1.metric("Total de O.S.", len(resumo_de_atendimento))
+            col2.metric("Funcionando (SIM)", (resumo_de_atendimento["EQUIPAMENTO FUNCIONANDO?"] == "SIM").sum())
+            col3.metric("Pendentes (NÃO / PARCIAL)", (resumo_de_atendimento["EQUIPAMENTO FUNCIONANDO?"] != "SIM").sum())
 
-    os_selecionada = st.selectbox("Selecione o atendimento para gerar o PDF:", opcoes_os)
+            st.divider()
 
-    if os_selecionada:
-        indice = opcoes_os.index(os_selecionada)
-        dados_linha = resumo_de_atendimento.iloc[indice].fillna("")
-        pasta_fotos = Path(__file__).parent / "fotos_os"
+            # Gráfico de barras por cliente
+            df_cliente = resumo_de_atendimento[resumo_de_atendimento["CLIENTE"] != ""]["CLIENTE"].value_counts().reset_index()
+            df_cliente.columns = ["CLIENTE", "QUANTIDADE"]
 
-        pdf_bytes = gerar_pdf_os(dados_linha, pasta_fotos)
+            fig_cliente = px.bar(
+                df_cliente,
+                x="CLIENTE",
+                y="QUANTIDADE",
+                title="Chamados por Cliente",
+                text_auto=True,
+                color="CLIENTE"
+            )
+            st.plotly_chart(fig_cliente, use_container_width=True)
 
-        st.download_button(
-            label="⬇️ Baixar Ordem de Serviço em PDF",
-            data=pdf_bytes,
-            file_name=f"OS_{dados_linha['O.S. NUMERO']}_{dados_linha['CLIENTE']}.pdf",
-            mime="application/pdf",
-            type="primary"
-        )
+            # Tabela com os registros
+            st.subheader("Histórico de Ordens de Serviço")
+            st.dataframe(resumo_de_atendimento, use_container_width=True)
+
+            st.divider()
+            st.subheader("📄 Gerar PDF de O.S. Anterior")
+
+            opcoes_os = [
+                f"O.S. {row['O.S. NUMERO']} - {row['CLIENTE']} ({row['DATA DE ATENDIMENTO']})"
+                for _, row in resumo_de_atendimento.iterrows()
+            ]
+
+            os_selecionada = st.selectbox("Selecione o atendimento para gerar o PDF:", opcoes_os)
+
+            if os_selecionada:
+                indice = opcoes_os.index(os_selecionada)
+                dados_linha = resumo_de_atendimento.iloc[indice].fillna("")
+                pasta_fotos = Path(__file__).parent / "fotos_os"
+
+                pdf_antigo = gerar_pdf_os(dados_linha, pasta_fotos)
+
+                st.download_button(
+                    label="⬇️ Baixar Ordem de Serviço em PDF",
+                    data=pdf_antigo,
+                    file_name=f"OS_{dados_linha['O.S. NUMERO']}_{dados_linha['CLIENTE']}.pdf",
+                    mime="application/pdf"
+                )
+
+    elif senha_digitada != "":
+        st.error("❌ Senha incorreta.")
 
 
 # PARA RODAR CODIGO COLE ESSE COMANDO NO TERMINAL:  python -m streamlit run "c:/Users/Igor/OneDrive/Área de Trabalho/PYTHON/COD. RESUMO DE ATENDIMENTO/resumo deatendimento2/RESUMO DE ATENDIMENTO2.py"
