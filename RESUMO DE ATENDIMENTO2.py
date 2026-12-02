@@ -252,12 +252,16 @@ with st.sidebar.expander("➕ Adicionar Novo Cliente / Contato"):
         elif novo_cliente in lista_clientes:
             st.warning("Cliente já existe. Selecione ele acima para alterar o contato.")
 
-# 2. DADOS DA O.S. (NÚMERO, DATAS E HORAS)
-numero = st.sidebar.number_input("NUMERO DA O.S.", step=1)
-data_abertura = st.sidebar.date_input("DATA DE ABERTURA", format="DD/MM/YYYY")
-data_atendimento = st.sidebar.date_input("DATA DE ATENDIMENTO", format="DD/MM/YYYY")
-hora_entrada = st.sidebar.time_input("HORA DE ENTRADA", value="now")
-hora_saida = st.sidebar.time_input("HORA DE SAÍDA", value=None)
+# 2. DADOS DA O.S. (NÚMERO AUTOMÁTICO, DATAS E HORAS)
+if not resumo_de_atendimento.empty and "O.S. NUMERO" in resumo_de_atendimento.columns:
+    # Converte os números salvos para inteiro, ignora vazios/erros e pega o maior + 1
+    numeros_salvos = pd.to_numeric(resumo_de_atendimento["O.S. NUMERO"], errors="coerce").dropna()
+    proximo_numero = int(numeros_salvos.max()) + 1 if not numeros_salvos.empty else 1
+else:
+    proximo_numero = 1
+
+numero = st.sidebar.number_input("NÚMERO DA O.S. (Automático)", min_value=1, value=proximo_numero, step=1
+)
 
 # 3. EQUIPAMENTOS (AGORA NO LUGAR CERTO E SEM CAMPO DUPLICADO!)
 if caminho_equipamentos.exists():
