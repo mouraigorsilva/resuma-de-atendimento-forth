@@ -493,8 +493,38 @@ with st.expander("🔒 Painel Gerencial - Acesso Restrito (Escritório)"):
                 if data_fim:
                     df_filtrado = df_filtrado[datas_convertidas <= pd.to_datetime(data_fim)]
 
-            st.caption(f"Exibindo **{len(df_filtrado)}** registro(s) encontrado(s).")
-            st.dataframe(df_filtrado, use_container_width=True)
+                       # Filtro por Período (Data de Atendimento)
+            if data_ini or data_fim:
+                datas_convertidas = pd.to_datetime(df_filtrado["DATA DE ATENDIMENTO"], format="%d/%m/%Y", errors="coerce")
+                if data_ini:
+                    df_filtrado = df_filtrado[datas_convertidas >= pd.to_datetime(data_ini)]
+                if data_fim:
+                    df_filtrado = df_filtrado[datas_convertidas <= pd.to_datetime(data_fim)]
+
+            st.caption("💡 Dê dois cliques em qualquer célula para editar ou selecione a caixa à esquerda da linha e aperte Delete para excluir.")
+
+            # Tabela editável (substitui o antigo st.dataframe)
+            df_editado = st.data_editor(
+                df_filtrado,
+                num_rows="dynamic",
+                use_container_width=True,
+                key="editor_os"
+            )
+
+            # Botão para gravar as alterações no arquivo CSV
+            if st.button("💾 Salvar Alterações / Exclusões na Tabela", type="primary"):
+                indices_filtrados = df_filtrado.index
+                resumo_sem_filtrados = resumo_de_atendimento.drop(index=indices_filtrados)
+                resumo_atualizado = pd.concat([resumo_sem_filtrados, df_editado], ignore_index=True)
+
+                # Reordena pelo número da O.S.
+                resumo_atualizado["ordem_temp"] = pd.to_numeric(resumo_atualizado["O.S. NUMERO"], errors="coerce")
+                resumo_atualizado = resumo_atualizado.sort_values("ordem_temp").drop(columns=["ordem_temp"])
+
+                resumo_atualizado.to_csv(caminho, index=False, sep=";", encoding="utf-8-sig")
+                st.success("✅ Alterações salvas com sucesso!")
+                st.rerun()
+
 
             # Botão para baixar a tabela filtrada (abre direto no Excel com acentos corretos)
             csv_export = df_filtrado.to_csv(index=False, sep=";", encoding="utf-8-sig").encode("utf-8-sig")
