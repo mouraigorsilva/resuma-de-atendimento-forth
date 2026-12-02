@@ -460,11 +460,56 @@ with st.expander("🔒 Painel Gerencial - Acesso Restrito (Escritório)"):
             )
             st.plotly_chart(fig_cliente, use_container_width=True)
 
-            # Tabela com os registros
-            st.subheader("Histórico de Ordens de Serviço")
-            st.dataframe(resumo_de_atendimento, use_container_width=True)
+            st.divider()
+
+            # --- FILTROS E EXPORTAÇÃO DE RELATÓRIOS ---
+            st.subheader("📊 Histórico e Exportação de Relatórios")
+
+            col_f1, col_f2, col_f3, col_f4 = st.columns(4)
+            
+            lista_clientes_filtro = ["TODOS"] + sorted([c for c in resumo_de_atendimento["CLIENTE"].unique() if c])
+            lista_tecnicos_filtro = ["TODOS"] + sorted([t for t in resumo_de_atendimento["TECNICO"].unique() if t])
+
+            cliente_filtro = col_f1.selectbox("Filtrar por Cliente:", lista_clientes_filtro)
+            tecnico_filtro = col_f2.selectbox("Filtrar por Técnico:", lista_tecnicos_filtro)
+            data_ini = col_f3.date_input("Data Inicial:", value=None, format="DD/MM/YYYY")
+            data_fim = col_f4.date_input("Data Final:", value=None, format="DD/MM/YYYY")
+
+            df_filtrado = resumo_de_atendimento.copy()
+
+            # Filtro por Cliente
+            if cliente_filtro != "TODOS":
+                df_filtrado = df_filtrado[df_filtrado["CLIENTE"] == cliente_filtro]
+
+            # Filtro por Técnico
+            if tecnico_filtro != "TODOS":
+                df_filtrado = df_filtrado[df_filtrado["TECNICO"] == tecnico_filtro]
+
+            # Filtro por Período (Data de Atendimento)
+            if data_ini or data_fim:
+                datas_convertidas = pd.to_datetime(df_filtrado["DATA DE ATENDIMENTO"], format="%d/%m/%Y", errors="coerce")
+                if data_ini:
+                    df_filtrado = df_filtrado[datas_convertidas >= pd.to_datetime(data_ini)]
+                if data_fim:
+                    df_filtrado = df_filtrado[datas_convertidas <= pd.to_datetime(data_fim)]
+
+            st.caption(f"Exibindo **{len(df_filtrado)}** registro(s) encontrado(s).")
+            st.dataframe(df_filtrado, use_container_width=True)
+
+            # Botão para baixar a tabela filtrada (abre direto no Excel com acentos corretos)
+            csv_export = df_filtrado.to_csv(index=False, sep=";", encoding="utf-8-sig").encode("utf-8-sig")
+            nome_arquivo_relatorio = f"Relatorio_Forth_{cliente_filtro.replace(' ', '_')}.csv"
+
+            st.download_button(
+                label="📥 Baixar Relatório Filtrado (Planilha Excel/CSV)",
+                data=csv_export,
+                file_name=nome_arquivo_relatorio,
+                mime="text/csv"
+            )
 
             st.divider()
+
+            # --- REIMPRESSÃO DE PDF ---
             st.subheader("📄 Gerar PDF de O.S. Anterior")
 
             opcoes_os = [
