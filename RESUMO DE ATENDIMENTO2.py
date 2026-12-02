@@ -467,8 +467,9 @@ with st.expander("🔒 Painel Gerencial - Acesso Restrito (Escritório)"):
 
             col_f1, col_f2, col_f3, col_f4 = st.columns(4)
             
-            lista_clientes_filtro = ["TODOS"] + sorted([c for c in resumo_de_atendimento["CLIENTE"].unique() if c])
-            lista_tecnicos_filtro = ["TODOS"] + sorted([t for t in resumo_de_atendimento["TECNICO"].unique() if t])
+            lista_clientes_filtro = ["TODOS"] + sorted({str(c).strip() for c in resumo_de_atendimento["CLIENTE"].dropna() if str(c).strip()})
+            lista_tecnicos_filtro = ["TODOS"] + sorted({str(t).strip() for t in resumo_de_atendimento["TECNICO"].dropna() if str(t).strip()})
+
 
             cliente_filtro = col_f1.selectbox("Filtrar por Cliente:", lista_clientes_filtro)
             tecnico_filtro = col_f2.selectbox("Filtrar por Técnico:", lista_tecnicos_filtro)
