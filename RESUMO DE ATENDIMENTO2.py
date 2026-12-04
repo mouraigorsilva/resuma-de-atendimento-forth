@@ -557,7 +557,7 @@ with st.expander("🔒 Painel Gerencial - Acesso Restrito (Escritório)"):
                 key="editor_os"
             )
 
-            # Botão para gravar as alterações no arquivo CSV
+           # Botão para gravar as alterações no arquivo CSV
             if st.button("💾 Salvar Alterações / Exclusões na Tabela", type="primary"):
                 indices_filtrados = df_filtrado.index
                 resumo_sem_filtrados = resumo_de_atendimento.drop(index=indices_filtrados)
@@ -567,7 +567,12 @@ with st.expander("🔒 Painel Gerencial - Acesso Restrito (Escritório)"):
                 resumo_atualizado["ordem_temp"] = pd.to_numeric(resumo_atualizado["O.S. NUMERO"], errors="coerce")
                 resumo_atualizado = resumo_atualizado.sort_values("ordem_temp").drop(columns=["ordem_temp"])
 
-                resumo_atualizado.to_csv(caminho, index=False, sep=";", encoding="utf-8-sig")
+                # Garante texto vazio no lugar de None e salva localmente
+                resumo_atualizado.fillna("").to_csv(caminho, index=False, sep=";", encoding="utf-8-sig")
+                
+                # ---> ENVIA O CSV ATUALIZADO PARA O GITHUB <---
+                salvar_no_github(caminho, "resumo de atendimento.csv", "Atualiza/Exclui OS pelo painel")
+
                 st.success("✅ Alterações salvas com sucesso!")
                 st.rerun()
 
