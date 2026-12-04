@@ -402,6 +402,10 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
 
                 img.thumbnail((1200, 1200))
                 img.save(caminho_foto, format="JPEG", quality=85)
+
+                # ---> ENVIA A FOTO PARA O GITHUB <---
+                salvar_no_github(caminho_foto, f"fotos_os/{nome_arquivo}", f"Adiciona foto {nome_arquivo}")
+
                 nomes_fotos.append(nome_arquivo)
 
             except Exception as erro:
@@ -436,11 +440,15 @@ if st.sidebar.button("💾 Salvar Atendimento", type="primary", use_container_wi
         resumo_de_atendimento = pd.concat([df_atual, nova_os], ignore_index=True)
         resumo_de_atendimento.to_csv(caminho, index=False, sep=";", encoding="utf-8-sig")
 
-       # 4. Confirma, salva a última O.S. na sessão e recarrega a tela se não houve erro
+        # ---> ENVIA O CSV ATUALIZADO PARA O GITHUB <---
+        salvar_no_github(caminho, "resumo de atendimento.csv", f"Salva OS {int(numero)}")
+
+        # 4. Confirma, salva a última O.S. na sessão e recarrega a tela se não houve erro
         if not houve_erro_foto:
             st.session_state["ultima_os_salva"] = nova_os.iloc[0].to_dict()
             st.sidebar.success(f"✅ O.S. salva com {len(nomes_fotos)} foto(s)!")
             st.rerun()
+
 
 
 # --- TELA PRINCIPAL ---
