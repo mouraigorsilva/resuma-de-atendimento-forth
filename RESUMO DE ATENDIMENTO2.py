@@ -14,6 +14,43 @@ except ImportError:
 
 st.set_page_config(page_title="FORTH REFRIGERAÇÃO", layout="wide")
 
+import base64
+import requests
+
+def salvar_no_github(caminho_local, caminho_no_repo, mensagem_commit):
+    """Envia ou atualiza um arquivo (CSV ou foto) diretamente no repositório do GitHub."""
+    token = st.secrets.get("GITHUB_TOKEN")
+    repo = st.secrets.get("GITHUB_REPO")
+    if not token or not repo:
+        return  # Se estiver rodando localmente sem secrets, ignora sem dar erro
+        
+    url = f"https://api.github.com/repos/{repo}/contents/{caminho_no_repo}"
+    headers = {
+        "Authorization": f"token {token}",
+        "Accept": "application/vnd.github.v3+json"
+    }
+
+
+    # Verifica se o arquivo já existe no GitHub para pegar o SHA (necessário para atualizar)
+    sha = None
+    resposta_get = requests.get(url, headers=headers)
+    if resposta_get.status_code == 200:
+        sha = resposta_get.json().get("sha")
+
+    # Lê o arquivo local e converte para Base64
+    with open(caminho_local, "rb") as f:
+        conteudo_base64 = base64.b64encode(f.read()).decode("utf-8")
+
+    dados = {
+        "message": mensagem_commit,
+        "content": conteudo_base64
+    }
+    if sha:
+        dados["sha"] = sha
+
+    requests.put(url, json=dados, headers=headers)
+
+
 def gerar_pdf_os(dados_os, pasta_fotos):
     pdf = FPDF()
     pdf.add_page()
