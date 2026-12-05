@@ -273,6 +273,7 @@ if cliente and contato != contato_atual:
     if st.sidebar.button("💾 Atualizar Contato deste Cliente"):
         df_clientes.loc[df_clientes["CLIENTE"] == cliente, "CONTATO"] = contato
         df_clientes.to_csv(caminho_clientes, index=False, sep=";", encoding="utf-8-sig")
+        salvar_no_github(caminho_clientes, "clientes.csv", f"Atualiza contato de {cliente}")
         st.sidebar.success("Contato atualizado!")
         st.rerun()
 
@@ -284,10 +285,12 @@ with st.sidebar.expander("➕ Adicionar Novo Cliente / Contato"):
             nova_linha = pd.DataFrame([{"CLIENTE": novo_cliente, "CONTATO": novo_contato}])
             df_clientes = pd.concat([df_clientes, nova_linha], ignore_index=True)
             df_clientes.to_csv(caminho_clientes, index=False, sep=";", encoding="utf-8-sig")
+            salvar_no_github(caminho_clientes, "clientes.csv", f"Adiciona cliente {novo_cliente}")
             st.success(f"{novo_cliente} cadastrado!")
             st.rerun()
         elif novo_cliente in lista_clientes:
             st.warning("Cliente já existe. Selecione ele acima para alterar o contato.")
+
 
 # 2. DADOS DA O.S. (NÚMERO AUTOMÁTICO, DATAS E HORAS)
 if not resumo_de_atendimento.empty and "O.S. NUMERO" in resumo_de_atendimento.columns:
