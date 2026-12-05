@@ -30,7 +30,6 @@ def salvar_no_github(caminho_local, caminho_no_repo, mensagem_commit):
         "Accept": "application/vnd.github.v3+json"
     }
 
-
     # Verifica se o arquivo já existe no GitHub para pegar o SHA (necessário para atualizar)
     sha = None
     resposta_get = requests.get(url, headers=headers)
@@ -48,7 +47,10 @@ def salvar_no_github(caminho_local, caminho_no_repo, mensagem_commit):
     if sha:
         dados["sha"] = sha
 
-    requests.put(url, json=dados, headers=headers)
+    # Envia para o GitHub apenas UMA vez e avisa se houver erro
+    resposta_put = requests.put(url, json=dados, headers=headers)
+    if resposta_put.status_code not in (200, 201):
+        st.error(f"Erro ao salvar {caminho_no_repo} no GitHub: {resposta_put.json().get('message')}")
 
 
 def gerar_pdf_os(dados_os, pasta_fotos):
@@ -282,6 +284,8 @@ with st.sidebar.expander("➕ Adicionar Novo Cliente / Contato"):
     novo_contato = st.text_input("Contato do Novo Cliente").strip()
     if st.button("Salvar Novo Cadastro"):
         if novo_cliente and novo_cliente not in lista_clientes:
+            if caminho_clientes.exists():
+                df_clientes = pd.read_csv(caminho_clientes, sep=";", encoding="utf-8-sig").fillna("")
             nova_linha = pd.DataFrame([{"CLIENTE": novo_cliente, "CONTATO": novo_contato}])
             df_clientes = pd.concat([df_clientes, nova_linha], ignore_index=True)
             df_clientes.to_csv(caminho_clientes, index=False, sep=";", encoding="utf-8-sig")
