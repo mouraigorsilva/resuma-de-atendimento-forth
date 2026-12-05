@@ -600,6 +600,7 @@ with st.expander("🔒 Painel Gerencial - Acesso Restrito (Escritório)"):
             # --- REIMPRESSÃO DE PDF ---
             st.subheader("📄 Gerar PDF de O.S. Anterior")
 
+            # Cria a lista de O.S. primeiro para usar tanto no PDF quanto na Edição
             opcoes_os = [
                 f"O.S. {row['O.S. NUMERO']} - {row['CLIENTE']} ({row['DATA DE ATENDIMENTO']})"
                 for _, row in resumo_de_atendimento.iterrows()
@@ -621,8 +622,117 @@ with st.expander("🔒 Painel Gerencial - Acesso Restrito (Escritório)"):
                     mime="application/pdf"
                 )
 
+            st.divider()
+
+            # --- EDIÇÃO DE O.S. EXISTENTE E ADIÇÃO DE FOTOS ---
+            st.subheader("✏️ Editar O.S. Existente / Adicionar Mais Fotos")
+
+            os_para_editar = st.selectbox(
+                "Selecione a O.S. que deseja editar ou anexar fotos:",
+                opcoes_os,
+                key="select_editar_os"
+            )
+
+            if os_para_editar:
+                idx_ed = opcoes_os.index(os_para_editar)
+                dados_ed = resumo_de_atendimento.iloc[idx_ed].fillna("")
+
+                with st.form(key=f"form_edicao_{dados_ed['O.S. NUMERO']}"):
+                    col_e1, col_e2 = st.columns(2)
+                    ed_cliente = col_e1.text_input("Cliente", value=str(dados_ed["CLIENTE"]))
+                    ed_contato = col_e2.text_input("Contato", value=str(dados_ed["CONTATO"]))
+
+                    col_e3, col_e4, col_e5 = st.columns(3)
+                    ed_data_ab = col_e3.text_input("Data Abertura", value=str(dados_ed["DATA DE ABERTURA"]))
+                    ed_data_at = col_e4.text_input("Data Atendimento", value=str(dados_ed["DATA DE ATENDIMENTO"]))
+                    ed_equipamento = col_e5.text_input("Equipamento", value=str(dados_ed["EQUIPAMENTO"]))
+
+                    col_e6, col_e7, col_e8, col_e9 = st.columns(4)
+                    ed_hora_in = col_e6.text_input("Hora Entrada", value=str(dados_ed["HORA DE ENTRADA"]))
+                    ed_hora_out = col_e7.text_input("Hora Saída", value=str(dados_ed["HORA DE SAÍDA"]))
+                    
+                    opcoes_func = ["SIM", "NÃO", "PARCIALMENTE"]
+                    idx_func = opcoes_func.index(str(dados_ed["EQUIPAMENTO FUNCIONANDO?"])) if str(dados_ed["EQUIPAMENTO FUNCIONANDO?"]) in opcoes_func else 0
+                    ed_func = col_e8.selectbox("Funcionando?", opcoes_func, index=idx_func)
+                    ed_tecnico = col_e9.text_input("Técnico", value=str(dados_ed["TECNICO"]))
+
+                    ed_problema = st.text_area("Problema Relatado", value=str(dados_ed["PROBLEMA"]))
+                    ed_parecer = st.text_area("Parecer Técnico", value=str(dados_ed["PARECER TECNICO"]))
+                    ed_pecas_usadas = st.text_area("Peças Usadas", value=str(dados_ed["PECAS USADAS"]))
+                    ed_pecas_nec = st.text_area("Peças Necessárias", value=str(dados_ed["PECAS NECESSARIAS"]))
+
+                    # Mostra quantas fotos essa O.S. já possui
+                    fotos_atuais_str = str(dados_ed.get("FOTOS", "")).strip()
+                    lista_fotos_atuais = [f.strip() for f in fotos_atuais_str.split(",") if f.strip() and f.strip().lower() != "nan"]
+                    st.info(f"📸 Fotos já anexadas nesta O.S. ({len(lista_fotos_atuais)}): {', '.join(lista_fotos_atuais) if lista_fotos_atuais else 'Nenhuma'}")
+
+                    # Upload para acrescentar novas fotos sem apagar as antigas
+                    novas_fotos_ed = st.file_uploader(
+                        "➕ Anexar Novas Fotos a esta O.S. (mantém as anteriores)",
+                        accept_multiple_files=True,
+                        key=f"up_fotos_{dados_ed['O.S. NUMERO']}"
+                    )
+
+                    salvar_edicao = st.form_submit_button("💾 Salvar Edição e Novas Fotos", type="primary")
+
+                    if salvar_edicao:
+                        pasta_fotos = Path(__file__).parent / "fotos_os"
+                        pasta_fotos.mkdir(exist_ok=True)
+
+                        # Continua a numeração das fotos a partir da quantidade que já existe
+                        proximo_idx_foto = len(lista_fotos_atuais) + 1
+                        novos_nomes = []
+
+                        if novas_fotos_ed:
+                            for offset, foto in enumerate(novas_fotos_ed):
+                                try:
+                                    num_foto = proximo_idx_foto + offset
+                                    nome_arq = f"OS_{dados_ed['O.S. NUMERO']}_foto{num_foto}.jpg"
+                                    caminho_f = pasta_fotos / nome_arq
+
+                                    foto.seek(0)
+                                    img = Image.open(foto)
+                                    img = ImageOps.exif_transpose(img)
+                                    if img.mode != "RGB":
+                                        img = img.convert("RGB")
+
+                                    img.thumbnail((1200, 1200))
+                                    img.save(caminho_f, format="JPEG", quality=85)
+
+                                    # Envia a nova foto para o GitHub
+                                    salvar_no_github(caminho_f, f"fotos_os/{nome_arq}", f"Adiciona foto {nome_arq} na OS {dados_ed['O.S. NUMERO']}")
+                                    novos_nomes.append(nome_arq)
+                                except Exception as erro:
+                                    st.error(f"Erro ao processar foto: {erro}")
+
+                        todas_fotos_finais = lista_fotos_atuais + novos_nomes
+
+                        # Atualiza os dados na linha exata do DataFrame
+                        resumo_de_atendimento.loc[idx_ed, "CLIENTE"] = ed_cliente
+                        resumo_de_atendimento.loc[idx_ed, "CONTATO"] = ed_contato
+                        resumo_de_atendimento.loc[idx_ed, "DATA DE ABERTURA"] = ed_data_ab
+                        resumo_de_atendimento.loc[idx_ed, "DATA DE ATENDIMENTO"] = ed_data_at
+                        resumo_de_atendimento.loc[idx_ed, "HORA DE ENTRADA"] = ed_hora_in
+                        resumo_de_atendimento.loc[idx_ed, "HORA DE SAÍDA"] = ed_hora_out
+                        resumo_de_atendimento.loc[idx_ed, "EQUIPAMENTO"] = ed_equipamento
+                        resumo_de_atendimento.loc[idx_ed, "PROBLEMA"] = ed_problema
+                        resumo_de_atendimento.loc[idx_ed, "PARECER TECNICO"] = ed_parecer
+                        resumo_de_atendimento.loc[idx_ed, "PECAS USADAS"] = ed_pecas_usadas
+                        resumo_de_atendimento.loc[idx_ed, "PECAS NECESSARIAS"] = ed_pecas_nec
+                        resumo_de_atendimento.loc[idx_ed, "EQUIPAMENTO FUNCIONANDO?"] = ed_func
+                        resumo_de_atendimento.loc[idx_ed, "TECNICO"] = ed_tecnico
+                        resumo_de_atendimento.loc[idx_ed, "FOTOS"] = ", ".join(todas_fotos_finais)
+
+                        # Salva no disco e sincroniza com o GitHub
+                        resumo_de_atendimento.fillna("").to_csv(caminho, index=False, sep=";", encoding="utf-8-sig")
+                        salvar_no_github(caminho, "resumo de atendimento.csv", f"Edita OS {dados_ed['O.S. NUMERO']}")
+
+                        st.success(f"✅ O.S. {dados_ed['O.S. NUMERO']} atualizada com sucesso!")
+                        st.rerun()
+
     elif senha_digitada != "":
         st.error("❌ Senha incorreta.")
+
 
 
 # PARA RODAR CODIGO COLE ESSE COMANDO NO TERMINAL:  python -m streamlit run "c:/Users/Igor/OneDrive/Área de Trabalho/PYTHON/COD. RESUMO DE ATENDIMENTO/resumo deatendimento2/RESUMO DE ATENDIMENTO2.py"
